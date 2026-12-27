@@ -167,6 +167,120 @@ function vistaLettura() {
     : '<p class="vuoto">Nessuna carta selezionata.</p><button type="button" class="bottone" data-az="scegli">Seleziona le carte</button>'}`;
 }
 
+/* ---------- Test ---------- */
+const DOMANDE = 20;
+const ESERCIZI = [
+  ['Dalla carta al significato', 'Vedi una carta e scegli fra quattro gruppi di parole chiave.'],
+  ['Dal significato alla carta', 'Leggi le parole chiave e scegli fra quattro carte.'],
+  ['A memoria', 'Vedi solo la carta: pensa al significato, poi scoprilo.'],
+];
+const VERSI = ['Dritte', 'Rovesciate', 'Entrambe'];
+const test = { gruppi: Object.keys(SEMI), verso: 0, tipo: 0, giro: null };
+
+function mescola(lista) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const versoCasuale = () => test.verso === 2 ? +(Math.random() < .5) : test.verso;
+const carteTest = () => CARTE.filter(c => test.gruppi.includes(c.seme));
+/* Due voci con una parola chiave in comune renderebbero ambigua la risposta */
+const simili = (a, b) => a.c.parole[a.v].some(p => b.c.parole[b.v].some(q => norm(p) === norm(q)));
+
+function creaOpzioni(giusta) {
+  const scelte = [giusta];
+  const prova = o => { if (scelte.length < 4 && !scelte.some(s => simili(s, o))) scelte.push(o); };
+  /* Con entrambi i versi, il significato opposto della stessa carta è un'alternativa utile */
+  if (test.tipo === 0 && test.verso === 2) prova({ c: giusta.c, v: 1 - giusta.v });
+  for (const c of mescola(carteTest())) {
+    if (c !== giusta.c) prova({ c, v: test.tipo === 0 ? giusta.v : versoCasuale() });
+  }
+  return mescola(scelte);
+}
+function iniziaTest() {
+  const domande = [];
+  /* Le carte si ripetono solo quando quelle scelte sono meno delle domande */
+  while (domande.length < DOMANDE) {
+    let mazzo = mescola(carteTest());
+    if (domande.length && mazzo[0] === domande[domande.length - 1].c) mazzo.push(mazzo.shift());
+    for (const c of mazzo.slice(0, DOMANDE - domande.length)) domande.push({ c, v: versoCasuale() });
+  }
+  if (test.tipo < 2) for (const d of domande) d.opzioni = creaOpzioni(d);
+  test.giro = { tipo: test.tipo, misto: test.verso === 2, domande, i: 0, scoperta: false };
+}
+
+const nomeVerso = v => v ? 'rovesciata' : 'dritta';
+const figuraTest = ({ c, v }) => `<div class="figura-test${v ? ' rov' : ''}">${immagine(c, 'carte', 'class="gira"')}<h2>${esc(c.nome)}</h2><p class="tenue">Carta ${nomeVerso(v)}</p></div>`;
+const paroleTest = ({ c, v }, n) => `<ul class="parole">${c.parole[v].slice(0, n).map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
+
+function vistaTest() {
+  if (!test.giro) return vistaSceltaTest();
+  if (test.giro.i >= DOMANDE) return vistaEsito();
+  const g = test.giro, d = g.domande[g.i], fatta = d.esito !== undefined;
+  const classe = (o, k) => !fatta ? '' : o.c === d.c && o.v === d.v ? ' giusta' : k === d.scelta ? ' sbagliata' : ' spenta';
+  const segno = (o, k) => !fatta ? '' : o.c === d.c && o.v === d.v ? '<b class="segno">✓ Risposta giusta</b>' : k === d.scelta ? '<b class="segno">✕ La tua scelta</b>' : '';
+  /* Con i due versi mescolati, prima della risposta si mostrano tre parole per tutti: il numero non deve fare da indizio */
+  const quante = g.misto && !fatta ? 3 : undefined;
+  let corpo;
+  if (g.tipo === 0) corpo = `<div class="prova">${figuraTest(d)}<div><p class="consegna">Quali parole chiave le corrispondono?</p>
+    <div class="opzioni">${d.opzioni.map((o, k) => `<button type="button" class="opzione${classe(o, k)}" data-risposta="${k}" ${fatta ? 'disabled' : ''}>${segno(o, k)}${esc(o.c.parole[o.v].slice(0, quante).join(', '))}${fatta ? `<small>${esc(o.c.nome)}, ${nomeVerso(o.v)}</small>` : ''}</button>`).join('')}</div>`;
+  else if (g.tipo === 1) corpo = `<div><p class="consegna">Quale carta ha questo significato?</p>${paroleTest(d, quante)}
+    <div class="opzioni carte">${d.opzioni.map((o, k) => `<button type="button" class="opzione${o.v ? ' rov' : ''}${classe(o, k)}" data-risposta="${k}" ${fatta ? 'disabled' : ''}>${immagine(o.c, 'mini', 'class="gira"')}<span>${esc(o.c.nome)}</span><small>${nomeVerso(o.v)}</small>${segno(o, k)}</button>`).join('')}</div>`;
+  else corpo = `<div class="prova">${figuraTest(d)}<div>${g.scoperta ? paroleTest(d) : '<p class="consegna">Che cosa ti dice questa carta? Rispondi a mente o ad alta voce, poi controlla.</p>'}`;
+  if (fatta || g.scoperta) corpo += `<div class="esempio" id="spiega" tabindex="-1"><b>${fatta && g.tipo < 2 ? (d.esito ? 'Esatto: ' : 'Era ') : ''}${esc(d.c.nome)}, ${nomeVerso(d.v)}</b><p>${esc(d.c.senso[d.v])}</p></div>`;
+  corpo += g.tipo === 1 ? '</div>' : '</div></div>';
+  const azioni = g.tipo === 2
+    ? (g.scoperta ? '<button type="button" class="bottone lieve" data-az="ripassa">Da ripassare</button><button type="button" class="bottone pieno" data-az="sapevo">La sapevo</button>'
+      : '<button type="button" class="bottone pieno" data-az="scopri">Mostra il significato</button>')
+    : fatta ? `<button type="button" class="bottone pieno" data-az="avanti">${g.i + 1 === DOMANDE ? 'Vedi il risultato' : 'Avanti'}</button>` : '';
+  vista.innerHTML = `<header class="testata"><h1>${ESERCIZI[g.tipo][0]}</h1><button type="button" class="bottone lieve" data-az="esci">Esci</button></header>
+    <div class="avanzamento"><p id="punto" tabindex="-1">Domanda ${g.i + 1} di ${DOMANDE}</p><p class="tenue">${g.domande.filter(x => x.esito).length} ${g.tipo === 2 ? 'sapute' : 'giuste'}</p>
+    <progress max="${DOMANDE}" value="${g.i + (fatta ? 1 : 0)}" aria-label="Avanzamento"></progress></div>
+    ${corpo}${azioni ? `<div class="azioni"><div>${azioni}</div></div>` : ''}`;
+}
+function vistaSceltaTest() {
+  const n = carteTest().length, tutte = test.gruppi.length === 5;
+  vista.innerHTML = `<header class="testata"><h1>Test</h1></header><div class="prepara">
+    <section><h2>Quali carte?</h2><div class="chips" role="group" aria-label="Carte da studiare"><button type="button" data-gruppo="tutte" aria-pressed="${tutte}">Tutte</button>${Object.entries(SEMI)
+      .map(([k, s]) => `<button type="button" data-gruppo="${k}" aria-pressed="${!tutte && test.gruppi.includes(k)}">${s.nome}</button>`).join('')}</div>
+      <p class="tenue">${n ? `${n} carte. Puoi combinare più gruppi.` : 'Scegli almeno un gruppo.'}</p></section>
+    <section><h2>In che verso?</h2><div class="chips" role="group" aria-label="Verso delle carte">${chips(VERSI, test.verso, 'versotest')}</div></section>
+    <section><h2>Quale esercizio?</h2><div class="opzioni" role="group" aria-label="Esercizio">${ESERCIZI
+      .map(([a, b], i) => `<button type="button" class="opzione" data-tipo="${i}" aria-pressed="${i === test.tipo}"><b>${a}</b><small>${b}</small></button>`).join('')}</div></section>
+    </div><div class="azioni"><div><button type="button" class="bottone pieno" data-az="inizia" ${n ? '' : 'disabled'}>Inizia: ${DOMANDE} domande</button></div></div>`;
+}
+function vistaEsito() {
+  const g = test.giro, ok = g.domande.filter(d => d.esito).length;
+  const errori = g.domande.filter((d, i) => !d.esito && g.domande.findIndex(x => !x.esito && x.c === d.c && x.v === d.v) === i);
+  vista.innerHTML = `<header class="testata"><h1>Risultato</h1></header>
+    <p class="punteggio"><b>${ok} su ${DOMANDE}</b> ${g.tipo === 2 ? 'carte che sapevi' : 'risposte giuste'}</p>
+    <div class="riga-test"><button type="button" class="bottone pieno" data-az="inizia">Altre ${DOMANDE} domande</button><button type="button" class="bottone" data-az="esci">Cambia esercizio</button></div>
+    ${errori.length ? `<h2>Da ripassare</h2><ul class="griglia elenco ripasso">${errori.map(({ c, v }) => `<li><a class="carta${v ? ' rov' : ''}" href="#/carta/${c.id}" data-apri="${v}">${immagine(c, 'mini', 'class="gira"')}<span class="nome">${esc(c.nome)}, ${nomeVerso(v)}</span><small>${esc(c.parole[v].join(', '))}</small></a></li>`).join('')}</ul>`
+      : '<p class="tenue">Nessuna carta da ripassare.</p>'}`;
+}
+function prossima(esito) {
+  const g = test.giro;
+  if (esito !== undefined) g.domande[g.i].esito = esito;
+  g.i++;
+  g.scoperta = false;
+  mostraTest('#punto');
+}
+/* Ridisegna il test dall'alto; il focus va sul nuovo contenuto */
+function mostraTest(selettore) {
+  vistaTest();
+  scrollTo(0, 0);
+  ($(selettore) || vista).focus({ preventScroll: true });
+}
+function mostraSpiegazione() {
+  vistaTest();
+  const e = $('#spiega');
+  e.focus({ preventScroll: true });
+  e.scrollIntoView({ block: 'nearest' });
+}
+
 /* ---------- Navigazione ---------- */
 let rotta = null;
 function vai() {
@@ -179,6 +293,7 @@ function vai() {
     vistaCarta(id);
   } else if (sez === 'lettura') vistaLettura();
   else if (sez === 'impara') vista.innerHTML = `<header class="testata"><h1>Impara a leggere le carte</h1></header><div class="prosa">${window.TAROT_IMPARA}</div>`;
+  else if (sez === 'test') vistaTest();
   else { sez = 'carte'; vistaCarte(); y = st.scroll; }
   if (sez !== 'carte') st.selezione = null;
   document.querySelectorAll('.barra a').forEach(a => {
@@ -221,6 +336,12 @@ const AZIONI = {
     salva();
     aggiorna();
   },
+  inizia() { iniziaTest(); mostraTest('#punto'); },
+  esci() { test.giro = null; mostraTest(); },
+  avanti() { prossima(); },
+  scopri() { test.giro.scoperta = true; mostraSpiegazione(); },
+  sapevo() { prossima(true); },
+  ripassa() { prossima(false); },
   svuota() { lettura = { carte: [] }; salva(); vistaLettura(); },
   zoom() {
     const c = CARTE[idCorrente()], im = $('img', zoom);
@@ -249,7 +370,21 @@ vista.addEventListener('click', e => {
   else if (d.ctx) { st.ctx = +d.ctx; aggiorna(`[data-ctx="${d.ctx}"]`); }
   else if (d.gira) { const x = lettura.carte[d.gira]; x.rov = !x.rov; salva(); aggiorna(`[data-gira="${d.gira}"]`); }
   else if (d.togli) { lettura.carte.splice(+d.togli, 1); salva(); vistaLettura(); }
-  else if (d.apri) st.rov = d.apri === '1';
+  else if (d.gruppo) {
+    const tutti = Object.keys(SEMI), k = d.gruppo;
+    if (k === 'tutte') test.gruppi = test.gruppi.length === tutti.length ? [] : tutti;
+    else if (test.gruppi.length === tutti.length) test.gruppi = [k];
+    else test.gruppi = test.gruppi.includes(k) ? test.gruppi.filter(x => x !== k) : [...test.gruppi, k];
+    vistaTest();
+    $(`[data-gruppo="${k}"]`).focus({ preventScroll: true });
+  } else if (d.versotest) { test.verso = +d.versotest; vistaTest(); $(`[data-versotest="${d.versotest}"]`).focus({ preventScroll: true }); }
+  else if (d.tipo) { test.tipo = +d.tipo; vistaTest(); $(`[data-tipo="${d.tipo}"]`).focus({ preventScroll: true }); }
+  else if (d.risposta) {
+    const q = test.giro.domande[test.giro.i], o = q.opzioni[+d.risposta];
+    q.scelta = +d.risposta;
+    q.esito = o.c === q.c && o.v === q.v;
+    mostraSpiegazione();
+  } else if (d.apri) st.rov = d.apri === '1';
 });
 vista.addEventListener('input', e => {
   if (e.target.id === 'cerca') { st.testo = e.target.value; disegnaGriglia(); }
