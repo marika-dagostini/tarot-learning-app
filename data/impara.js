@@ -1,13 +1,4 @@
 window.TAROT_IMPARA = `
-<section><h2>Una lettura in otto passi</h2><ol>
-<li>Fai una domanda aperta sul presente: "che cosa posso capire di…", "come posso affrontare…". Evita i sì o no.</li>
-<li>Mescola pensando alla domanda ed estrai le carte. Poi selezionale nella griglia: le ritrovi affiancate nella sezione <a href="#/lettura">Lettura</a>.</li>
-<li>Prima di leggere il significato, guarda l'immagine. Che cosa noti per primo? Che sensazione ti dà?</li>
-<li>Osserva i dettagli: chi c'è, dove guarda, che cosa tiene in mano, che cosa succede sullo sfondo.</li>
-<li>Ora leggi il significato e cerca il punto in cui tocca la tua domanda.</li>
-<li>Guarda le carte insieme: semi e numeri che si ripetono, figure che si voltano le spalle o si guardano.</li>
-<li>Racconta la stesa come una piccola storia, in due o tre frasi.</li>
-<li>Chiudi con un gesto concreto che puoi fare entro pochi giorni.</li></ol></section>
 <section><h2>Leggere un'immagine</h2><div class="tabella"><table><thead><tr><th>Che cosa guardi</th><th>Che cosa può suggerire</th></tr></thead><tbody>
 <tr><th>Lo sguardo</th><td>Verso sinistra richiama il passato, verso destra il futuro, di fronte il presente. Se due carte vicine si guardano, si parlano.</td></tr>
 <tr><th>Il corpo</th><td>Aperto o chiuso, in cammino o fermo: dice quanta energia c'è e dove va.</td></tr>
@@ -34,9 +25,6 @@ window.TAROT_IMPARA = `
 <p style="margin-top:14px">Possono essere una persona, una parte di te o un modo di affrontare la situazione. Non indicano per forza un uomo o una donna.</p></section>
 <section><h2>Le carte rovesciate</h2><p>Una carta rovesciata non è il contrario esatto di quella dritta né un cattivo segno. Prova a chiederti quale di queste possibilità si adatta alla domanda:</p>
 <ul style="margin-top:12px"><li>l'energia è bloccata, trattenuta o in ritardo;</li><li>è la stessa, ma meno intensa o meno visibile;</li><li>è esagerata o usata male;</li><li>si sta liberando: capita spesso con le carte più difficili, come il Diavolo o l'Otto di Spade.</li></ul></section>
-<section><h2>Due stese per cominciare</h2><ul><li><strong>Una carta.</strong> Che cosa mi serve vedere oggi? Perfetta per esercitarsi ogni giorno.</li>
-<li><strong>Tre carte.</strong> Passato, presente, futuro. Il futuro qui è una tendenza: mostra dove porta la strada attuale, che puoi sempre cambiare.</li></ul></section>
-<section><h2>Con buon senso</h2><p>I tarocchi aiutano a riflettere, non prevedono malattie, morti o sentenze e non sostituiscono medici, psicologi, avvocati o consulenti. Se una lettura ti mette ansia, chiudi il mazzo e parlane con qualcuno.</p></section>
 <section><h2>Fonti e crediti</h2><p>I testi sono una sintesi originale, scritta a partire da questi libri. Dove gli autori non sono d'accordo prevale Rachel Pollack.</p>
 <ul style="margin-top:12px"><li>Rachel Pollack, <em>Seventy-Eight Degrees of Wisdom</em> e <em>Rachel Pollack's Tarot Wisdom</em> (fonti principali)</li>
 <li>Jen Cownie e Fiona Lensvelt, <em>Wild Card. Let the Tarot Tell Your Story</em></li>
