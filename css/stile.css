@@ -7,7 +7,7 @@
   --tenue: #aebfda;
   --blu: #8dbbf7;
   --blu-forte: #1d4a99;
-  --luce-carte: .7; /* luminosità delle immagini: 1 = originale */
+  --luce-carte: 0.85; /* luminosità delle immagini: 1 = originale */
   --oro: #ecc873;
   --rosa: #f0a3b8;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
