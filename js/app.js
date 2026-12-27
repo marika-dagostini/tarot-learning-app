@@ -96,7 +96,7 @@ function vistaCarte() {
     <div class="cerca" ${st.cerca ? '' : 'hidden'}><input type="search" id="cerca" aria-label="Cerca per nome o parola chiave" placeholder="Nome o parola chiave" value="${esc(st.testo)}"></div>
     <div class="schede" role="group" aria-label="Filtra le carte">${[['tutte', 'Tutte'], ...Object.entries(SEMI).map(([k, v]) => [k, v.nome])]
       .map(([k, n]) => `<button type="button" data-filtro="${k}" aria-pressed="${st.filtro === k}">${n}</button>`).join('')}</div>
-    <div class="invito"><p>Seleziona più carte per vedere i loro significati uno accanto all'altro → </p>
+    <div class="invito"><p>Scegli due o più carte e confrontale</p>
     <button type="button" class="bottone" data-az="seleziona" ${st.selezione ? 'hidden' : ''}>Seleziona</button></div>
     <div id="griglia"></div><div id="azioni"></div>`;
   disegnaGriglia();
@@ -119,7 +119,7 @@ function vistaCarta(id) {
       <button type="button" class="bottone" data-az="aggiungi" ${nella ? 'disabled' : ''}>${nella ? 'Già nella lettura' : 'Aggiungi alla lettura'}</button>
     </div>
     <div class="testi">
-      <section><h2>Significato generale</h2><div class="sensi">
+      <section><h2>Che cosa dice la carta</h2><div class="sensi">
         <div class="senso${v ? '' : ' attivo'}"><h3>Dritta</h3><p>${esc(c.senso[0])}</p></div>
         <div class="senso${v ? ' attivo' : ''}"><h3>Rovesciata</h3><p>${esc(c.senso[1])}</p></div></div></section>
       <section><h2>Esempi nel contesto</h2><div class="chips" role="group" aria-label="Contesto">${chips(CONTESTI, st.ctx, 'ctx')}</div>
@@ -128,7 +128,7 @@ function vistaCarta(id) {
         <dl class="dettagli">${c.img.punti.map(([d, t]) => `<div><dt>${esc(d)}</dt><dd>${esc(t)}</dd></div>`).join('')}
         <div><dt>Quando è rovesciata</dt><dd>${esc(c.img.rov)}</dd></div></dl></section>
       <section><h2>Domande per te</h2><p class="domanda">${esc(c.domanda)}</p></section>
-      <section><h2>Proprietà della carta</h2><dl class="proprieta">${prop.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>
+      <section><h2>In breve</h2><dl class="proprieta">${prop.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>
       <div class="vicine"><a class="bottone lieve" href="#/carta/${(id + 77) % 78}">← ${esc(CARTE[(id + 77) % 78].nome)}</a><a class="bottone lieve" href="#/carta/${(id + 1) % 78}">${esc(CARTE[(id + 1) % 78].nome)} →</a></div>
     </div></article>`;
 }
