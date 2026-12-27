@@ -1,4 +1,4 @@
-# Tarocchi: mazzo e significato delle carte
+# Web App di Aiuto allo Studio dei Tarocchi
 
 ## Fonti
 
