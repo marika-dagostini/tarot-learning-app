@@ -187,6 +187,9 @@ progress::-moz-progress-bar { background: var(--blu); }
 .prova { display: grid; gap: 22px; }
 .figura-test { text-align: center; }
 .figura-test img { width: min(44vw, 190px); aspect-ratio: 720/1234; margin: 0 auto 12px; border-radius: 10px; }
+.coperta { display: none; }
+.aiuto { margin-top: 6px; }
+.aiuto summary { cursor: pointer; min-height: 44px; padding: 9px 0; color: var(--blu); font-weight: 600; }
 .consegna { font-family: var(--serif); font-size: 1.2rem; line-height: 1.4; margin-bottom: 14px; }
 .avanzamento ~ div .parole { justify-content: flex-start; margin: 0 0 18px; }
 .avanzamento ~ div .esempio { margin-top: 18px; outline: none; scroll-margin-bottom: 170px; }
@@ -202,6 +205,7 @@ main:has(.avanzamento), main:has(.prepara) { padding-bottom: 180px; }
 @media (min-width: 700px) {
   .prova { grid-template-columns: 270px 1fr; gap: 44px; align-items: start; }
   .figura-test img { width: 250px; }
+  .coperta { display: grid; place-items: center; width: 250px; aspect-ratio: 720/1234; margin: 0 auto; border: 2px solid var(--bordo); border-radius: 10px; background: var(--piano-2); color: var(--blu); font: 600 4rem var(--serif); }
   .opzioni.carte { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

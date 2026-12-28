@@ -173,6 +173,7 @@ const ESERCIZI = [
   ['Dalla carta al significato', 'Vedi una carta e scegli fra quattro gruppi di parole chiave.'],
   ['Dal significato alla carta', 'Leggi le parole chiave e scegli fra quattro carte.'],
   ['A memoria', 'Vedi solo la carta: pensa al significato, poi scoprilo.'],
+  ['Indovina la figura', 'Parti dalle parole chiave, con la descrizione come aiuto: pensa alla carta, poi scopri la figura.'],
 ];
 const VERSI = ['Dritte', 'Rovesciate', 'Entrambe'];
 const test = { gruppi: Object.keys(SEMI), verso: 0, tipo: 0, giro: null };
@@ -216,6 +217,19 @@ const nomeVerso = v => v ? 'rovesciata' : 'dritta';
 const figuraTest = ({ c, v }) => `<div class="figura-test${v ? ' rov' : ''}">${immagine(c, 'carte', 'class="gira"')}<h2>${esc(c.nome)}</h2><p class="tenue">Carta ${nomeVerso(v)}</p></div>`;
 const paroleTest = ({ c, v }, n) => `<ul class="parole">${c.parole[v].slice(0, n).map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
 
+/* Copre il nome della carta nei testi, altrimenti la descrizione darebbe la risposta */
+const RADICI = { bastoni: 'baston[ei]', coppe: 'copp[ae]', spade: 'spad[ae]', denari: 'denar[oi]' };
+function coperto(c, testo) {
+  const art = "(?:\\b(?:il|la|lo|gli|le|i) |\\bl')";
+  if (c.seme === 'maggiori') {
+    const nomi = c.nome.replace(/^(Il|La|Gli) |^L'/, '').replace(' della ', '|');
+    return testo.replace(new RegExp(`${art}?\\b(?:${nomi})\\b`, 'gi'), '•••');
+  }
+  const rango = c.nome.split(' ')[0];
+  return testo.replace(new RegExp(`\\b(?:[Ii]l |[Ll]a |[Ll]')${rango}\\b`, 'g'), '•••')
+    .replace(new RegExp(`\\b${RADICI[c.seme]}\\b`, 'gi'), '•••');
+}
+
 function vistaTest() {
   if (!test.giro) return vistaSceltaTest();
   if (test.giro.i >= DOMANDE) return vistaEsito();
@@ -223,21 +237,24 @@ function vistaTest() {
   const classe = (o, k) => !fatta ? '' : o.c === d.c && o.v === d.v ? ' giusta' : k === d.scelta ? ' sbagliata' : ' spenta';
   const segno = (o, k) => !fatta ? '' : o.c === d.c && o.v === d.v ? '<b class="segno">✓ Risposta giusta</b>' : k === d.scelta ? '<b class="segno">✕ La tua scelta</b>' : '';
   /* Con i due versi mescolati, prima della risposta si mostrano tre parole per tutti: il numero non deve fare da indizio */
-  const quante = g.misto && !fatta ? 3 : undefined;
+  const quante = g.misto && !fatta && !g.scoperta ? 3 : undefined;
   let corpo;
   if (g.tipo === 0) corpo = `<div class="prova">${figuraTest(d)}<div><p class="consegna">Quali parole chiave le corrispondono?</p>
     <div class="opzioni">${d.opzioni.map((o, k) => `<button type="button" class="opzione${classe(o, k)}" data-risposta="${k}" ${fatta ? 'disabled' : ''}>${segno(o, k)}${esc(o.c.parole[o.v].slice(0, quante).join(', '))}${fatta ? `<small>${esc(o.c.nome)}, ${nomeVerso(o.v)}</small>` : ''}</button>`).join('')}</div>`;
   else if (g.tipo === 1) corpo = `<div><p class="consegna">Quale carta ha questo significato?</p>${paroleTest(d, quante)}
     <div class="opzioni carte">${d.opzioni.map((o, k) => `<button type="button" class="opzione${o.v ? ' rov' : ''}${classe(o, k)}" data-risposta="${k}" ${fatta ? 'disabled' : ''}>${immagine(o.c, 'mini', 'class="gira"')}<span>${esc(o.c.nome)}</span><small>${nomeVerso(o.v)}</small>${segno(o, k)}</button>`).join('')}</div>`;
+  else if (g.tipo === 3) corpo = `<div class="prova">${g.scoperta ? figuraTest(d) : '<div class="coperta" aria-hidden="true">?</div>'}<div>${g.scoperta ? paroleTest(d)
+    : `<p class="consegna">${g.misto ? 'Quale carta è, e in che verso?' : `Quale carta ${nomeVerso(d.v)} è?`} Immagina la figura, poi scoprila.</p>${paroleTest(d, quante)}<details class="aiuto"><summary>Leggi la descrizione</summary><p>${esc(coperto(d.c, d.c.senso[d.v]))}</p></details>
+      <details class="aiuto"><summary>Aiuto: che cosa si vede sulla carta</summary><p>${esc(coperto(d.c, d.c.img.scena))}</p></details>`}`;
   else corpo = `<div class="prova">${figuraTest(d)}<div>${g.scoperta ? paroleTest(d) : '<p class="consegna">Che cosa ti dice questa carta? Rispondi a mente o ad alta voce, poi controlla.</p>'}`;
   if (fatta || g.scoperta) corpo += `<div class="esempio" id="spiega" tabindex="-1"><b>${fatta && g.tipo < 2 ? (d.esito ? 'Esatto: ' : 'Era ') : ''}${esc(d.c.nome)}, ${nomeVerso(d.v)}</b><p>${esc(d.c.senso[d.v])}</p></div>`;
   corpo += g.tipo === 1 ? '</div>' : '</div></div>';
-  const azioni = g.tipo === 2
+  const azioni = g.tipo >= 2
     ? (g.scoperta ? '<button type="button" class="bottone lieve" data-az="ripassa">Da ripassare</button><button type="button" class="bottone pieno" data-az="sapevo">La sapevo</button>'
-      : '<button type="button" class="bottone pieno" data-az="scopri">Mostra il significato</button>')
+      : '<button type="button" class="bottone pieno" data-az="scopri">' + (g.tipo === 3 ? 'Scopri la figura' : 'Mostra il significato') + '</button>')
     : fatta ? `<button type="button" class="bottone pieno" data-az="avanti">${g.i + 1 === DOMANDE ? 'Vedi il risultato' : 'Avanti'}</button>` : '';
   vista.innerHTML = `<header class="testata"><h1>${ESERCIZI[g.tipo][0]}</h1><button type="button" class="bottone lieve" data-az="esci">Esci</button></header>
-    <div class="avanzamento"><p id="punto" tabindex="-1">Domanda ${g.i + 1} di ${DOMANDE}</p><p class="tenue">${g.domande.filter(x => x.esito).length} ${g.tipo === 2 ? 'sapute' : 'giuste'}</p>
+    <div class="avanzamento"><p id="punto" tabindex="-1">Domanda ${g.i + 1} di ${DOMANDE}</p><p class="tenue">${g.domande.filter(x => x.esito).length} ${g.tipo >= 2 ? 'sapute' : 'giuste'}</p>
     <progress max="${DOMANDE}" value="${g.i + (fatta ? 1 : 0)}" aria-label="Avanzamento"></progress></div>
     ${corpo}${azioni ? `<div class="azioni"><div>${azioni}</div></div>` : ''}`;
 }
@@ -256,7 +273,7 @@ function vistaEsito() {
   const g = test.giro, ok = g.domande.filter(d => d.esito).length;
   const errori = g.domande.filter((d, i) => !d.esito && g.domande.findIndex(x => !x.esito && x.c === d.c && x.v === d.v) === i);
   vista.innerHTML = `<header class="testata"><h1>Risultato</h1></header>
-    <p class="punteggio"><b>${ok} su ${DOMANDE}</b> ${g.tipo === 2 ? 'carte che sapevi' : 'risposte giuste'}</p>
+    <p class="punteggio"><b>${ok} su ${DOMANDE}</b> ${g.tipo >= 2 ? 'carte che sapevi' : 'risposte giuste'}</p>
     <div class="riga-test"><button type="button" class="bottone pieno" data-az="inizia">Altre ${DOMANDE} domande</button><button type="button" class="bottone" data-az="esci">Cambia esercizio</button></div>
     ${errori.length ? `<h2>Da ripassare</h2><ul class="griglia elenco ripasso">${errori.map(({ c, v }) => `<li><a class="carta${v ? ' rov' : ''}" href="#/carta/${c.id}" data-apri="${v}">${immagine(c, 'mini', 'class="gira"')}<span class="nome">${esc(c.nome)}, ${nomeVerso(v)}</span><small>${esc(c.parole[v].join(', '))}</small></a></li>`).join('')}</ul>`
       : '<p class="tenue">Nessuna carta da ripassare.</p>'}`;
@@ -278,7 +295,8 @@ function mostraSpiegazione() {
   vistaTest();
   const e = $('#spiega');
   e.focus({ preventScroll: true });
-  e.scrollIntoView({ block: 'nearest' });
+  /* Qui la novità è la figura, in cima alla pagina */
+  if (test.giro.tipo === 3) scrollTo(0, 0); else e.scrollIntoView({ block: 'nearest' });
 }
 
 /* ---------- Navigazione ---------- */
